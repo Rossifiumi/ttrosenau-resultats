@@ -223,8 +223,8 @@ def construire_progressions(licences, maintenant, parties=None):
     parties = parties or {}
     aujourd = maintenant.date()
     debut_saison = datetime.date(aujourd.year if aujourd.month >= 7 else aujourd.year - 1, 7, 1)
-    fin_mois_prec = aujourd.replace(day=1) - datetime.timedelta(days=1)
-    debut_mois_prec = fin_mois_prec.replace(day=1)
+    phase = 2 if maintenant.month <= 7 else 1
+    debut_phase = debut_saison if phase == 1 else datetime.date(aujourd.year, 1, 1)
     joueurs = []
     for x in licences:
         if not ADULTES.match((x.get("cat") or "").strip().upper()):
@@ -236,14 +236,14 @@ def construire_progressions(licences, maintenant, parties=None):
             continue
         pa = parties.get(x.get("licence"))
         joueurs.append({"nom": _nom(x.get("prenom"), x.get("nom")), "pts": round(pm), "mois": round(pm - am), "saison": round(pm - im),
-                        "b_mois": bilan(pa, debut_mois_prec, fin_mois_prec) if pa is not None else None,
+                        # onglet du mois : bilan de la phase en cours (les points mensuels ne suivent pas exactement le mois civil)
+                        "b_mois": bilan(pa, debut_phase, aujourd) if pa is not None else None,
                         "b_saison": bilan(pa, debut_saison, aujourd) if pa is not None else None})
 
     def top(cle):
         l = sorted((j for j in joueurs if j[cle] > 0), key=lambda j: (-j[cle], -j["pts"], j["nom"]))[:10]
         return [[j["nom"], j["pts"], j[cle]] + (j["b_" + cle] or []) for j in l]
-    return {"phase": 2 if maintenant.month <= 7 else 1, "mois_points": MOIS[maintenant.month - 1],
-            "mois_matchs": MOIS[debut_mois_prec.month - 1], "mois": top("mois"), "saison": top("saison")}
+    return {"phase": phase, "mois_points": MOIS[maintenant.month - 1], "mois": top("mois"), "saison": top("saison")}
 
 
 def construire(brut, club):
