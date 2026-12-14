@@ -38,6 +38,13 @@ jobs:
           cp page/index.html _site/
           python3 outils/resultats.py --club donnees/rencontres-club.json --sortie _site/donnees.json
 
+      - name: Exploration temporaire (équipes jeunes et autres compétitions)
+        continue-on-error: true
+        env:
+          FFTT_ID: ${{ secrets.FFTT_ID }}
+          FFTT_MDP: ${{ secrets.FFTT_MDP }}
+        run: python3 outils/explorer.py --sortie _site/exploration.json
+
       - name: En cas d'échec de l'API, ne pas laisser en ligne des données de plus de 20 heures
         if: steps.generer.outcome != 'success'
         run: |
