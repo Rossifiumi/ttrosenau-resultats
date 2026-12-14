@@ -22,7 +22,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smartping import PARIS, Smartping, equipes_championnat, numero_rosenau, propre  # noqa: E402
+from smartping import CLUB, PARIS, Smartping, equipes_championnat, numero_rosenau, propre  # noqa: E402
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 SIGLES = {"TT", "TTC", "TTSJB", "PPA", "CSS", "MJC", "MDP", "SSSA", "CA", "FCJ", "SU", "CTT", "ASTT", "USTT", "PPC", "ASCS",
@@ -72,7 +72,84 @@ def lire_api():
         clt = [enfants(c) for c in api.appel("xml_result_equ.php", action="classement", auto="1", D1=d1, cx_poule=poule).findall("classement")]
         tours = [enfants(t) for t in api.appel("xml_result_equ.php", auto="1", D1=d1, cx_poule=poule).findall("tour")]
         brut[num] = {"division": libdiv, "classement": clt, "tours": tours}
-    return brut
+    try:
+        jeunes = lire_jeunes(api)
+    except Exception as e:  # noqa: BLE001 — les jeunes ne doivent jamais bloquer les résultats adultes
+        print("Équipes jeunes non lues :", str(e)[:200], file=sys.stderr)
+        jeunes = None
+    return brut, jeunes
+
+
+CATEGORIES = [("BENJ/POU", "Benjamins / Poussins"), ("POUSSINS", "Poussins"), ("BENJAMINS", "Benjamins"),
+              ("MINIMES", "Minimes"), ("CADETS", "Cadets"), ("JUNIORS", "Juniors")]
+
+
+def lire_jeunes(api):
+    """Championnat d'Alsace jeunes : une poule de 4 par catégorie et par tour (toutes les rencontres le même jour)."""
+    import urllib.parse
+    x = api.appel("xml_equipe.php", numclu=CLUB, type="M")
+    vus, res = set(), []
+    for e in x.findall("equipe"):
+        if "jeunes" not in (e.findtext("libepr") or "").lower():
+            continue
+        lien = urllib.parse.parse_qs(e.findtext("liendivision") or "")
+        d1, poule = (lien.get("D1") or [""])[0], (lien.get("cx_poule") or [""])[0]
+        if not d1 or (d1, poule) in vus:
+            continue
+        vus.add((d1, poule))
+        clt = [enfants(c) for c in api.appel("xml_result_equ.php", action="classement", auto="1", D1=d1, cx_poule=poule).findall("classement")]
+        tours = [enfants(t) for t in api.appel("xml_result_equ.php", auto="1", D1=d1, cx_poule=poule).findall("tour")]
+        res.append({"division": propre(e.findtext("libdivision")), "equipe": propre(e.findtext("libequipe")), "classement": clt, "tours": tours})
+    return res
+
+
+def nom_jeune(nom_api, club):
+    """« MULHOUSE TT (1) » → « Mulhouse » ; « ISSENHEIM TT 3 » → « Issenheim 3 »."""
+    nom = re.sub(r"\s*\(1\)$", "", propre(nom_api))
+    if re.match(r"ROSENAU TT\b", nom, re.I):
+        n = re.search(r"\(?(\d+)\)?$", nom)
+        return "Rosenau" + (f" {n.group(1)}" if n else "")
+    return re.sub(r"\bSaint Louis\b", "Saint-Louis", nom_affiche(nom, {"noms": {}}))
+
+
+def construire_jeunes(brut_jeunes, club):
+    out = []
+    for b in brut_jeunes:
+        div = b["division"].upper()
+        cat = next((lib for cle, lib in CATEGORIES if cle in div), "")
+        if not cat:
+            m = re.search(r"JEUNES\s+(\S+)", div)
+            cat = m.group(1).capitalize() if m else "Jeunes"
+        ordre = next((i for i, (cle, _) in enumerate(CATEGORIES) if cle in div), 99)
+        m = re.search(r"\bD(\d+)\b", div)
+        niveau = f"Division {m.group(1)}" if m else ""
+        m = re.search(r"TOUR\s+(\d+)", div)
+        tour = f"Tour {m.group(1)}" if m else ""
+        m = re.search(r"POULE\s+(\d+)", div)
+        poule = f"Poule {m.group(1)}" if m else ""
+        lignes = []
+        for i, c in enumerate(sorted(b["classement"], key=lambda c: int(c.get("clt") or 99)), 1):
+            lignes.append([int(c.get("clt") or i), nom_jeune(c.get("equipe"), club), int(c.get("joue") or 0), int(c.get("pts") or 0)])
+        rencontres, dates = [], set()
+        for t in b["tours"]:
+            a, z = t.get("equa", ""), t.get("equb", "")
+            date = date_iso(t.get("datereelle")) or date_iso(t.get("dateprevue"))
+            if date:
+                dates.add(date)
+            ra, rz = bool(re.match(r"ROSENAU TT\b", propre(a), re.I)), bool(re.match(r"ROSENAU TT\b", propre(z), re.I))
+            if not (ra or rz):
+                continue
+            sa, sb = t.get("scorea", ""), t.get("scoreb", "")
+            score = ""
+            if sa not in ("", "-") and sb not in ("", "-"):
+                score = f"{sa}-{sb}" if ra else f"{sb}-{sa}"
+            rencontres.append([date, nom_jeune(z if ra else a, club)] + ([score] if score else []))
+        out.append({"ordre": ordre, "cat": cat, "niveau": niveau, "tour": tour, "poule": poule,
+                    "date": min(dates) if dates else "", "lignes": lignes, "rencontres": rencontres})
+    out.sort(key=lambda j: (j["ordre"], j["cat"]))
+    for j in out:
+        del j["ordre"]
+    return out
 
 
 def construire(brut, club):
@@ -214,8 +291,10 @@ def main():
     ap.add_argument("--rapport", default="rapports/api-fftt-comparaison.md")
     a = ap.parse_args()
     club = charger_club(a.club)
-    brut = lire_api()
+    brut, brut_jeunes = lire_api()
     nouveau = construire(brut, club)
+    if brut_jeunes is not None:
+        nouveau["jeunes"] = construire_jeunes(brut_jeunes, club)
     if a.sortie:
         json.dump(nouveau, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if a.comparer:
