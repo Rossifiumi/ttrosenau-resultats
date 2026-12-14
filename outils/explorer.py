@@ -2,7 +2,7 @@
 """Exploration temporaire : toutes les équipes du club dans l'API (toutes compétitions) avec poules et rencontres.
 
 Écrit un fichier publié seulement sur GitHub Pages (remplacé à chaque passage, jamais enregistré dans le dépôt).
-Usage : explorer.py --sortie _site/exploration.json
+Usage : explorer.py --sortie _site/exploration.json   (pas lancé par la publication ; à utiliser pour la Coupe du Haut-Rhin)
 """
 import argparse
 import json
