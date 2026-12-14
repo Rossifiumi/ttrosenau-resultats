@@ -1,0 +1,352 @@
+{
+ "_info": "Informations propres au club, absentes de l'API FFTT : libellés des divisions, noms d'affichage des adversaires, heures et lieux des matchs à domicile, exceptions. Les scores et classements viennent de l'API.",
+ "divisions": {
+  "1": {
+   "div": "Élite",
+   "poule": "C"
+  },
+  "2": {
+   "div": "Régionale 2",
+   "poule": "I"
+  },
+  "3": {
+   "div": "Régionale 3",
+   "poule": "D"
+  },
+  "4": {
+   "div": "Départementale 1",
+   "poule": "J"
+  },
+  "5": {
+   "div": "Départementale 2",
+   "poule": "O"
+  },
+  "6": {
+   "div": "Départementale 3",
+   "poule": "U"
+  },
+  "7": {
+   "div": "Départementale 4",
+   "poule": "AL"
+  },
+  "8": {
+   "div": "Départementale 4",
+   "poule": "AN"
+  }
+ },
+ "heures_domicile": {
+  "1": "16h",
+  "2": "16h",
+  "3": "16h",
+  "4": "16h",
+  "5": "20h",
+  "6": "20h",
+  "7": "20h",
+  "8": "20h"
+ },
+ "noms": {
+  "TOS-NOËS TT 1": "Troyes 1",
+  "COLMAR MJC 1": "Colmar MJC 1",
+  "SAINT LOUIS TT 1": "Saint-Louis 1",
+  "MULHOUSE TT 4": "Mulhouse TT 4",
+  "COLMAR MJC 4": "Colmar MJC 4",
+  "MULHOUSE TT 5": "Mulhouse TT 5",
+  "ST LOUIS TT 2": "Saint-Louis 2",
+  "WILLER SUR THUR 1": "Willer-sur-Thur 1",
+  "MULHOUSE FC 1": "Mulhouse FC 1",
+  "OSTHEIM CPPC 1": "Ostheim 1",
+  "THAON CHENIMENI 1": "Thaon Chenimenil 1",
+  "ST LOUIS TT 3": "Saint-Louis 3",
+  "SAINT LOUIS TT 3": "Saint-Louis 3",
+  "MULHOUSE TT 6": "Mulhouse TT 6",
+  "MULHOUSE TT 7": "Mulhouse TT 7",
+  "MULHOUSE TT 8": "Mulhouse TT 8",
+  "MULHOUSE FC 3": "Mulhouse FC 3",
+  "ENSISHEIM TTMC 1": "Ensisheim 1",
+  "ENSISHEIM TTMC 2": "Ensisheim 2"
+ },
+ "exceptions": {},
+ "_calendrier": "Vraie date, lieu (dom = L'Escale, salle = L'Escale salle des sports, ext = extérieur) et heure de chaque rencontre, clé « équipe|adversaire|phase ». Phase 1 reprise du site le 14/12/2026. Phase 2 : à compléter avec le calendrier du club.",
+ "calendrier": {
+  "5|Willer-sur-Thur 1|1": [
+   "2026-09-09",
+   "ext",
+   "20h"
+  ],
+  "6|Saint-Louis 3|1": [
+   "2026-09-17",
+   "dom",
+   "20h"
+  ],
+  "7|Mulhouse FC 3|1": [
+   "2026-09-17",
+   "dom",
+   "20h"
+  ],
+  "8|Thann 3|1": [
+   "2026-09-17",
+   "ext",
+   "20h"
+  ],
+  "1|Thaon Chenimenil 1|1": [
+   "2026-09-19",
+   "ext",
+   "16h"
+  ],
+  "2|Etival 4|1": [
+   "2026-09-19",
+   "ext",
+   "16h"
+  ],
+  "3|Wittelsheim 1|1": [
+   "2026-09-19",
+   "dom",
+   "16h"
+  ],
+  "4|Wittelsheim 2|1": [
+   "2026-09-19",
+   "dom",
+   "16h"
+  ],
+  "5|Ostheim 1|1": [
+   "2026-10-01",
+   "dom",
+   "20h"
+  ],
+  "8|Riedisheim 1|1": [
+   "2026-10-01",
+   "dom",
+   "20h"
+  ],
+  "4|Illzach 6|1": [
+   "2026-10-02",
+   "ext",
+   "20h"
+  ],
+  "6|Issenheim 4|1": [
+   "2026-10-02",
+   "ext",
+   "20h"
+  ],
+  "1|Anould 2|1": [
+   "2026-10-03",
+   "dom",
+   "16h"
+  ],
+  "2|Mulhouse TT 4|1": [
+   "2026-10-03",
+   "dom",
+   "16h"
+  ],
+  "3|Obernai 2|1": [
+   "2026-10-03",
+   "ext",
+   "16h"
+  ],
+  "7|Ensisheim 2|1": [
+   "2026-10-03",
+   "ext",
+   "13h30"
+  ],
+  "7|Kembs 4|1": [
+   "2026-10-13",
+   "ext",
+   "20h15"
+  ],
+  "6|Illzach 9|1": [
+   "2026-10-14",
+   "ext",
+   "20h"
+  ],
+  "5|Mulhouse TT 6|1": [
+   "2026-10-15",
+   "dom",
+   "20h"
+  ],
+  "8|Mulhouse TT 8|1": [
+   "2026-10-15",
+   "dom",
+   "20h"
+  ],
+  "1|Rixheim 1|1": [
+   "2026-10-17",
+   "dom",
+   "16h"
+  ],
+  "2|Rixheim 2|1": [
+   "2026-10-17",
+   "dom",
+   "16h"
+  ],
+  "3|Barr 4|1": [
+   "2026-10-17",
+   "ext",
+   "16h"
+  ],
+  "4|Saint-Louis 2|1": [
+   "2026-10-17",
+   "ext",
+   "16h"
+  ],
+  "5|Kembs 2|1": [
+   "2026-11-03",
+   "ext",
+   "20h15"
+  ],
+  "8|Kembs 5|1": [
+   "2026-11-03",
+   "ext",
+   "20h15"
+  ],
+  "6|Rixheim 5|1": [
+   "2026-11-05",
+   "dom",
+   "20h"
+  ],
+  "7|Illzach 10|1": [
+   "2026-11-05",
+   "dom",
+   "20h"
+  ],
+  "1|Troyes 1|1": [
+   "2026-11-07",
+   "ext",
+   "16h"
+  ],
+  "2|Saint-Louis 1|1": [
+   "2026-11-07",
+   "ext",
+   "16h"
+  ],
+  "3|Ingersheim 2|1": [
+   "2026-11-07",
+   "dom",
+   "16h"
+  ],
+  "4|Thann 2|1": [
+   "2026-11-07",
+   "dom",
+   "16h"
+  ],
+  "5|Mulhouse FC 1|1": [
+   "2026-11-19",
+   "dom",
+   "20h"
+  ],
+  "8|Rixheim 9|1": [
+   "2026-11-19",
+   "dom",
+   "20h"
+  ],
+  "4|Huningue 2|1": [
+   "2026-11-20",
+   "ext",
+   "20h"
+  ],
+  "1|Colmar MJC 1|1": [
+   "2026-11-21",
+   "salle",
+   "16h"
+  ],
+  "2|Colmar MJC 4|1": [
+   "2026-11-21",
+   "salle",
+   "16h"
+  ],
+  "3|Bootzheim 2|1": [
+   "2026-11-21",
+   "ext",
+   "15h"
+  ],
+  "6|Issenheim 3|1": [
+   "2026-11-21",
+   "ext",
+   "16h"
+  ],
+  "7|Ensisheim 1|1": [
+   "2026-11-21",
+   "ext",
+   "13h30"
+  ],
+  "5|Rixheim 4|1": [
+   "2026-12-03",
+   "ext",
+   "19h30"
+  ],
+  "6|Kembs 3|1": [
+   "2026-12-03",
+   "dom",
+   "20h"
+  ],
+  "7|Mulhouse TT 7|1": [
+   "2026-12-03",
+   "dom",
+   "20h"
+  ],
+  "8|Huningue 4|1": [
+   "2026-12-03",
+   "ext",
+   "20h"
+  ],
+  "1|Illzach 2|1": [
+   "2026-12-05",
+   "ext",
+   "16h"
+  ],
+  "2|Illzach 3|1": [
+   "2026-12-05",
+   "ext",
+   "16h"
+  ],
+  "3|Rixheim 3|1": [
+   "2026-12-05",
+   "dom",
+   "16h"
+  ],
+  "4|Mulhouse TT 5|1": [
+   "2026-12-05",
+   "dom",
+   "16h"
+  ],
+  "5|Soultz 2|1": [
+   "2026-12-10",
+   "dom",
+   "20h"
+  ],
+  "6|Huningue 3|1": [
+   "2026-12-10",
+   "ext",
+   "20h"
+  ],
+  "7|Rixheim 6|1": [
+   "2026-12-10",
+   "ext",
+   "20h"
+  ],
+  "8|Wintzfelden 4|1": [
+   "2026-12-10",
+   "dom",
+   "20h"
+  ],
+  "1|Bergheim 1|1": [
+   "2026-12-12",
+   "salle",
+   "16h"
+  ],
+  "2|Huningue 1|1": [
+   "2026-12-12",
+   "salle",
+   "16h"
+  ],
+  "4|Kembs 1|1": [
+   "2026-12-12",
+   "salle",
+   "16h"
+  ],
+  "3|Thann 1|1": [
+   "2026-12-13",
+   "ext",
+   "9h30"
+  ]
+ }
+}

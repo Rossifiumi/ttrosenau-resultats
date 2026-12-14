@@ -1,0 +1,87 @@
+name: Publier les résultats (API FFTT)
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"     # toutes les 2 heures (données jamais plus vieilles que 24 h)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["donnees/**", "outils/**", "page/**", ".github/workflows/publier.yml"]
+
+permissions:
+  contents: write      # seulement pour le petit commit d'entretien (voir plus bas)
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lire l'API FFTT et préparer le fichier du site
+        id: generer
+        continue-on-error: true
+        env:
+          FFTT_ID: ${{ secrets.FFTT_ID }}
+          FFTT_MDP: ${{ secrets.FFTT_MDP }}
+        run: |
+          mkdir -p _site
+          cp page/index.html _site/
+          python3 outils/resultats.py --club donnees/rencontres-club.json --sortie _site/donnees.json
+
+      - name: En cas d'échec de l'API, ne pas laisser en ligne des données de plus de 20 heures
+        if: steps.generer.outcome != 'success'
+        run: |
+          mkdir -p _site; cp page/index.html _site/
+          url="https://rossifiumi.github.io/ttrosenau-resultats/donnees.json"
+          if curl -fsS "$url" -o /tmp/actuel.json && python3 - <<'PY'
+          import json, datetime
+          d = json.load(open("/tmp/actuel.json"))
+          g = datetime.datetime.fromisoformat(d["genere"])
+          age = datetime.datetime.now(g.tzinfo) - g
+          raise SystemExit(0 if age.total_seconds() < 20 * 3600 else 1)
+          PY
+          then
+            echo "Données en ligne encore récentes : on les laisse."; cp /tmp/actuel.json _site/donnees.json
+          else
+            echo '{"indisponible": true, "classements": {}, "matchs": []}' > _site/donnees.json
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+          retention-days: 1
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4
+
+      - name: Signaler l'échec de l'API
+        if: steps.generer.outcome != 'success'
+        run: |
+          echo "::error::L'API FFTT n'a pas répondu ou les codes ont été refusés."
+          exit 1
+
+  entretien:
+    # GitHub met en pause les tâches planifiées d'un dépôt public sans activité depuis 60 jours :
+    # un commit vide tous les 45 jours au plus évite cette pause (aucune donnée n'est enregistrée).
+    runs-on: ubuntu-latest
+    if: github.event_name == 'schedule'
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          dernier=$(git log -1 --format=%ct)
+          if [ $(( $(date +%s) - dernier )) -gt $((45*24*3600)) ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --allow-empty -m "Entretien : maintien de la publication automatique"
+            git push
+          fi
