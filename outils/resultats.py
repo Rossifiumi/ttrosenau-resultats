@@ -219,6 +219,25 @@ def bilan(parties, debut, fin):
     return [v, d, perf]
 
 
+def _courts(joueurs):
+    """« Lucas Sery » → « Lucas S. » (demande de Damien du 14/12/2026 : pas de nom complet).
+    Si deux joueurs ont le même prénom et la même initiale, on garde une lettre de plus."""
+    def court(j, n):
+        return f"{j['prenom']} {j['nom_famille'][:n].strip()}."
+    for j in joueurs:
+        j["nom"] = court(j, 1)
+    for n in (2, 3, 4):
+        vus = {}
+        for j in joueurs:
+            vus.setdefault(j["nom"], []).append(j)
+        doublons = [l for l in vus.values() if len(l) > 1]
+        if not doublons:
+            break
+        for l in doublons:
+            for j in l:
+                j["nom"] = court(j, n)
+
+
 def construire_progressions(licences, maintenant, parties=None):
     parties = parties or {}
     aujourd = maintenant.date()
@@ -235,10 +254,12 @@ def construire_progressions(licences, maintenant, parties=None):
         if None in (pm, am, im) or pm <= 0:
             continue
         pa = parties.get(x.get("licence"))
-        joueurs.append({"nom": _nom(x.get("prenom"), x.get("nom")), "pts": round(pm), "mois": round(pm - am), "saison": round(pm - im),
+        joueurs.append({"prenom": _nom(x.get("prenom"), ""), "nom_famille": _nom("", x.get("nom")), "pts": round(pm), "mois": round(pm - am), "saison": round(pm - im),
                         # onglet du mois : bilan de la phase en cours (les points mensuels ne suivent pas exactement le mois civil)
                         "b_mois": bilan(pa, debut_phase, aujourd) if pa is not None else None,
                         "b_saison": bilan(pa, debut_saison, aujourd) if pa is not None else None})
+
+    _courts(joueurs)
 
     def top(cle):
         l = sorted((j for j in joueurs if j[cle] > 0), key=lambda j: (-j[cle], -j["pts"], j["nom"]))[:10]
