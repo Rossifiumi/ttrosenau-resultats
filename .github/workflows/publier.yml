@@ -63,6 +63,16 @@ jobs:
 
       - id: deploiement
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      # Échec passager connu de GitHub (« No artifacts named github-pages ») : on attend et on réessaie
+      - name: Attendre avant de réessayer le déploiement
+        if: steps.deploiement.outcome == 'failure'
+        run: sleep 45
+
+      - id: deploiement2
+        if: steps.deploiement.outcome == 'failure'
+        uses: actions/deploy-pages@v4
 
       - name: Signaler l'échec de l'API
         if: steps.generer.outcome != 'success'
