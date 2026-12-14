@@ -74,6 +74,7 @@ def lire_api():
         brut[num] = {"division": libdiv, "classement": clt, "tours": tours}
     try:
         lire_api.licences = lire_licences(api)
+        lire_api.parties = lire_parties(api, lire_api.licences)
     except Exception as e:  # noqa: BLE001 — les progressions ne doivent jamais bloquer les résultats
         print("Licences non lues :", str(e)[:200], file=sys.stderr)
         lire_api.licences = None
@@ -180,7 +181,50 @@ def _nom(prenom, nom):
     return f"{joli(prenom)} {joli(nom)}".strip()
 
 
-def construire_progressions(licences, maintenant):
+def lire_parties(api, licences):
+    """Parties de la saison des adultes compétiteurs seulement (jamais de mineurs ni de juniors)."""
+    out = {}
+    for x in licences:
+        if ADULTES.match((x.get("cat") or "").strip().upper()) and (x.get("validation") or "").strip() and x.get("licence"):
+            try:
+                out[x["licence"]] = [enfants(p) for p in api.appel("xml_partie.php", numlic=x["licence"]).findall("partie")]
+            except Exception:  # noqa: BLE001
+                out[x["licence"]] = None
+    return out
+
+
+def _date(t):
+    m = re.match(r"(\d{1,2})/(\d{1,2})/(\d{4})", propre(t))
+    return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m else None
+
+
+def _pts_adversaire(t):
+    n = [int(x) for x in re.findall(r"\d+", t or "") if 500 <= int(x) <= 4000]
+    return max(n) if n else 0
+
+
+def bilan(parties, debut, fin):
+    """Victoires, défaites et meilleure perf (points de l'adversaire le mieux classé battu) entre deux dates.
+    Les forfaits ne comptent pas. Aucun nom d'adversaire n'est gardé."""
+    v = d = perf = 0
+    for p in parties or []:
+        jour = _date(p.get("date"))
+        if not jour or not (debut <= jour <= fin) or (p.get("forfait") or "0") != "0":
+            continue
+        if (p.get("victoire") or "").upper() == "V":
+            v += 1
+            perf = max(perf, _pts_adversaire(p.get("classement")))
+        elif (p.get("victoire") or "").upper() == "D":
+            d += 1
+    return [v, d, perf]
+
+
+def construire_progressions(licences, maintenant, parties=None):
+    parties = parties or {}
+    aujourd = maintenant.date()
+    debut_saison = datetime.date(aujourd.year if aujourd.month >= 7 else aujourd.year - 1, 7, 1)
+    fin_mois_prec = aujourd.replace(day=1) - datetime.timedelta(days=1)
+    debut_mois_prec = fin_mois_prec.replace(day=1)
     joueurs = []
     for x in licences:
         if not ADULTES.match((x.get("cat") or "").strip().upper()):
@@ -190,13 +234,16 @@ def construire_progressions(licences, maintenant):
         pm, am, im = _nombre(x.get("pointm")), _nombre(x.get("apointm")), _nombre(x.get("initm"))
         if None in (pm, am, im) or pm <= 0:
             continue
-        joueurs.append((_nom(x.get("prenom"), x.get("nom")), round(pm), round(pm - am), round(pm - im)))
+        pa = parties.get(x.get("licence"))
+        joueurs.append({"nom": _nom(x.get("prenom"), x.get("nom")), "pts": round(pm), "mois": round(pm - am), "saison": round(pm - im),
+                        "b_mois": bilan(pa, debut_mois_prec, fin_mois_prec) if pa is not None else None,
+                        "b_saison": bilan(pa, debut_saison, aujourd) if pa is not None else None})
 
-    def top(i):
-        l = sorted((j for j in joueurs if j[i] > 0), key=lambda j: (-j[i], -j[1], j[0]))[:10]
-        return [[j[0], j[1], j[i]] for j in l]
+    def top(cle):
+        l = sorted((j for j in joueurs if j[cle] > 0), key=lambda j: (-j[cle], -j["pts"], j["nom"]))[:10]
+        return [[j["nom"], j["pts"], j[cle]] + (j["b_" + cle] or []) for j in l]
     return {"phase": 2 if maintenant.month <= 7 else 1, "mois_points": MOIS[maintenant.month - 1],
-            "mois": top(2), "saison": top(3)}
+            "mois_matchs": MOIS[debut_mois_prec.month - 1], "mois": top("mois"), "saison": top("saison")}
 
 
 def construire(brut, club):
@@ -343,7 +390,7 @@ def main():
     if brut_jeunes is not None:
         nouveau["jeunes"] = construire_jeunes(brut_jeunes, club)
     if getattr(lire_api, "licences", None):
-        nouveau["progressions"] = construire_progressions(lire_api.licences, datetime.datetime.now(PARIS))
+        nouveau["progressions"] = construire_progressions(lire_api.licences, datetime.datetime.now(PARIS), getattr(lire_api, "parties", None))
     if a.sortie:
         json.dump(nouveau, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if a.comparer:
