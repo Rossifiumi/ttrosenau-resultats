@@ -73,6 +73,11 @@ def lire_api():
         tours = [enfants(t) for t in api.appel("xml_result_equ.php", auto="1", D1=d1, cx_poule=poule).findall("tour")]
         brut[num] = {"division": libdiv, "classement": clt, "tours": tours}
     try:
+        lire_api.licences = lire_licences(api)
+    except Exception as e:  # noqa: BLE001 — les progressions ne doivent jamais bloquer les résultats
+        print("Licences non lues :", str(e)[:200], file=sys.stderr)
+        lire_api.licences = None
+    try:
         jeunes = lire_jeunes(api)
     except Exception as e:  # noqa: BLE001 — les jeunes ne doivent jamais bloquer les résultats adultes
         print("Équipes jeunes non lues :", str(e)[:200], file=sys.stderr)
@@ -150,6 +155,48 @@ def construire_jeunes(brut_jeunes, club):
     for j in out:
         del j["ordre"]
     return out
+
+
+# Progressions : SEULEMENT les adultes (catégories Seniors et Vétérans, 19 ans et plus).
+# Demande de Damien (14/12/2026) : ne jamais publier les mineurs ; les juniors sont aussi exclus (certains ont 18 ans au plus).
+ADULTES = re.compile(r"^(S|V\d+)$")
+
+
+def lire_licences(api):
+    return [enfants(x) for x in api.appel("xml_licence_b.php", club=CLUB).findall("licence")]
+
+
+def _nombre(t):
+    try:
+        return float((t or "").replace(",", "."))
+    except ValueError:
+        return None
+
+
+def _nom(prenom, nom):
+    def joli(t):
+        t = propre(t)
+        return t.title() if t.isupper() or t.islower() else t
+    return f"{joli(prenom)} {joli(nom)}".strip()
+
+
+def construire_progressions(licences, maintenant):
+    joueurs = []
+    for x in licences:
+        if not ADULTES.match((x.get("cat") or "").strip().upper()):
+            continue                      # mineurs et juniors : jamais
+        if not (x.get("validation") or "").strip():
+            continue                      # licence pas encore validée cette saison
+        pm, am, im = _nombre(x.get("pointm")), _nombre(x.get("apointm")), _nombre(x.get("initm"))
+        if None in (pm, am, im) or pm <= 0:
+            continue
+        joueurs.append((_nom(x.get("prenom"), x.get("nom")), round(pm), round(pm - am), round(pm - im)))
+
+    def top(i):
+        l = sorted((j for j in joueurs if j[i] > 0), key=lambda j: (-j[i], -j[1], j[0]))[:10]
+        return [[j[0], j[1], j[i]] for j in l]
+    return {"phase": 2 if maintenant.month <= 7 else 1, "mois_points": MOIS[maintenant.month - 1],
+            "mois": top(2), "saison": top(3)}
 
 
 def construire(brut, club):
@@ -295,6 +342,8 @@ def main():
     nouveau = construire(brut, club)
     if brut_jeunes is not None:
         nouveau["jeunes"] = construire_jeunes(brut_jeunes, club)
+    if getattr(lire_api, "licences", None):
+        nouveau["progressions"] = construire_progressions(lire_api.licences, datetime.datetime.now(PARIS))
     if a.sortie:
         json.dump(nouveau, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if a.comparer:
