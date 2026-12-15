@@ -35,13 +35,13 @@ jobs:
           FFTT_MDP: ${{ secrets.FFTT_MDP }}
         run: |
           mkdir -p _site
-          cp page/index.html _site/
+          cp -r page/. _site/
           python3 outils/resultats.py --club donnees/rencontres-club.json --sortie _site/donnees.json
 
       - name: En cas d'échec de l'API, ne pas laisser en ligne des données de plus de 20 heures
         if: steps.generer.outcome != 'success'
         run: |
-          mkdir -p _site; cp page/index.html _site/
+          mkdir -p _site; cp -r page/. _site/
           url="https://rossifiumi.github.io/ttrosenau-resultats/donnees.json"
           if curl -fsS "$url" -o /tmp/actuel.json && python3 - <<'PY'
           import json, datetime
