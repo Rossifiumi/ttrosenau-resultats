@@ -56,6 +56,19 @@ jobs:
             echo '{"indisponible": true, "classements": {}, "matchs": []}' > _site/donnees.json
           fi
 
+      - name: Contrôle du fichier publié (comptes seulement, aucun nom)
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          d = json.load(open("_site/donnees.json"))
+          p = d.get("progressions") or {}
+          print(f"::notice::Contrôle : maj={d.get('maj')} ; matchs={len(d.get('matchs', []))} ; classements={len(d.get('classements', {}))} ; "
+                f"jeunes={len(d.get('jeunes') or [])} ({', '.join(j.get('cat', '?') for j in d.get('jeunes') or [])}) ; "
+                f"progressions mois={len(p.get('mois', []))} saison={len(p.get('saison', []))} ; plus belle perf={'oui' if p.get('perf_phase') else 'non'} ; "
+                f"indisponible={bool(d.get('indisponible'))}")
+          PY
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
