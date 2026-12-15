@@ -3,7 +3,6 @@ import datetime
 import hashlib
 import hmac
 import os
-import random
 import re
 import string
 import urllib.error
@@ -17,14 +16,24 @@ PARIS = ZoneInfo("Europe/Paris")
 CLUB = "06680125"
 
 
+def serie_fixe(ident):
+    """Numéro de série stable de 15 caractères [A-Z0-9], toujours le même pour un même code appli."""
+    n = int(hashlib.sha256(("ttrosenau.fr|" + ident).encode("utf-8")).hexdigest(), 16)
+    alphabet = string.ascii_uppercase + string.digits
+    return "".join(alphabet[(n // 36 ** i) % 36] for i in range(15))
+
+
 class Smartping:
     def __init__(self, ident=None, mdp=None, base=BASE):
         self.id = (ident or os.environ.get("FFTT_ID", "")).strip()
         self.mdp = (mdp or os.environ.get("FFTT_MDP", "")).strip()
         self.base = base
-        self.serie = "".join(random.choice(string.ascii_uppercase + string.digits) for _ in range(15))
         if not self.id or not self.mdp:
             raise SystemExit("Secrets FFTT_ID / FFTT_MDP absents.")
+        # Documentation FFTT (Smartping 2.0, p. 2 et 5) : un numéro de série PERMANENT par utilisateur,
+        # 15 caractères [A-Z0-9], initialisé une fois puis passé à chaque requête. Notre « utilisateur »
+        # est la tâche de publication du site : numéro fixe, calculé à partir du code appli (ou FFTT_SERIE).
+        self.serie = (os.environ.get("FFTT_SERIE") or serie_fixe(self.id)).strip().upper()
 
     def _signature(self):
         tm = datetime.datetime.now(PARIS).strftime("%Y%m%d%H%M%S%f")[:-3]

@@ -93,7 +93,8 @@ CATEGORIES = [("BENJ/POU", "Benjamins / Poussins"), ("POUSSINS", "Poussins"), ("
 def lire_jeunes(api):
     """Championnat d'Alsace jeunes : une poule de 4 par catégorie et par tour (toutes les rencontres le même jour)."""
     import urllib.parse
-    x = api.appel("xml_equipe.php", numclu=CLUB, type="M")
+    # Documentation FFTT : type vide = « toutes les autres équipes » (hors championnat de France)
+    x = api.appel("xml_equipe.php", numclu=CLUB, type="")
     vus, res = set(), []
     for e in x.findall("equipe"):
         if "jeunes" not in (e.findtext("libepr") or "").lower():
@@ -199,7 +200,7 @@ def lire_parties(api, licences, club=None):
     for x in licences:
         if est_adulte(x, club) and (x.get("validation") or "").strip() and x.get("licence"):
             try:
-                out[x["licence"]] = [enfants(p) for p in api.appel("xml_partie.php", numlic=x["licence"]).findall("partie")]
+                out[x["licence"]] = [enfants(p) for p in (lambda r: r.findall("partie") or r.findall("resultat"))(api.appel("xml_partie.php", numlic=x["licence"]))]
             except Exception:  # noqa: BLE001
                 out[x["licence"]] = None
     return out
