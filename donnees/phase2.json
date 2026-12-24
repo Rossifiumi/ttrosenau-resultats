@@ -1,0 +1,509 @@
+{
+ "source": "Ligue Grand Est, poules phase 2, édition du 24/12/2026",
+ "divisions": {
+  "1": {
+   "div": "Régionale 1",
+   "poule": "6"
+  },
+  "2": {
+   "div": "Régionale 3",
+   "poule": "12"
+  },
+  "3": {
+   "div": "Départementale 1",
+   "poule": "16"
+  },
+  "4": {
+   "div": "Départementale 1",
+   "poule": "18"
+  },
+  "5": {
+   "div": "Départementale 1",
+   "poule": "17"
+  },
+  "6": {
+   "div": "Départementale 3",
+   "poule": "28"
+  },
+  "7": {
+   "div": "Départementale 4",
+   "poule": "47"
+  },
+  "8": {
+   "div": "Départementale 4",
+   "poule": "48"
+  }
+ },
+ "poules": {
+  "1": [
+   "Vittel 2",
+   "Rosenau 1",
+   "Mulhouse TT 3",
+   "Villers-lès-Nancy 4",
+   "Saint-Louis 1",
+   "Golbey 1",
+   "Eloyes-Ballons 1",
+   "Huningue 1"
+  ],
+  "2": [
+   "Wintzfelden 1",
+   "Rosenau 2",
+   "Colmar MJC 4",
+   "Andolsheim 1",
+   "Rixheim 3",
+   "Thann 1",
+   "Illzach 5",
+   "Mulhouse TT 5"
+  ],
+  "3": [
+   "Illkirch-Graffenstaden 3",
+   "Eschau 3",
+   "Obernai 3",
+   "Strasbourg RC 8",
+   "Strasbourg Eurométropole 6",
+   "Rosenau 3",
+   "Rosheim 3",
+   "Dorlisheim 2"
+  ],
+  "4": [
+   "Obenheim 1",
+   "Thann 2",
+   "Colmar MJC 5",
+   "Wittelsheim 1",
+   "Saint-Louis 2",
+   "Rosenau 4",
+   "Benfeld 2",
+   "Colmar AJE 2"
+  ],
+  "5": [
+   "Kembs 1",
+   "Bergheim 4",
+   "Rosenau 5",
+   "Huningue 2",
+   "Rixheim 4",
+   "Val de Lièpvre 1",
+   "Illzach 6",
+   "Issenheim 1"
+  ],
+  "6": [
+   "Rixheim 6",
+   "Riedisheim 2",
+   "Illzach 9",
+   "Issenheim 4",
+   "Saint-Louis 3",
+   "Kembs 2",
+   "Rosenau 6",
+   "Soultz 2"
+  ],
+  "7": [
+   "Rixheim 8",
+   "Mulhouse FC 2",
+   "Illzach 10",
+   "Ensisheim 2",
+   "Exempt",
+   "Kembs 4",
+   "Rosenau 7",
+   "Mulhouse TT 7"
+  ],
+  "8": [
+   "Thann 5",
+   "Wittelsheim 5",
+   "Rosenau 8",
+   "Huningue 4",
+   "Rixheim 9",
+   "Kembs 5",
+   "Mulhouse FC 4",
+   "Mulhouse TT 8"
+  ]
+ },
+ "exempt": {
+  "7": "du 5 au 11 avril 2027"
+ },
+ "matchs": [
+  [
+   "2027-01-14",
+   5,
+   "Val de Lièpvre 1",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-01-14",
+   8,
+   "Kembs 5",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-01-15",
+   3,
+   "Obernai 3",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-01-16",
+   1,
+   "Eloyes-Ballons 1",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-01-16",
+   2,
+   "Illzach 5",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-01-16",
+   4,
+   "Colmar MJC 5",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-01-16",
+   6,
+   "Riedisheim 2",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-01-17",
+   7,
+   "Mulhouse FC 2",
+   "ext",
+   "9h30"
+  ],
+  [
+   "2027-01-21",
+   6,
+   "Rixheim 6",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-01-21",
+   7,
+   "Rixheim 8",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-01-21",
+   8,
+   "Rixheim 9",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-01-22",
+   5,
+   "Rixheim 4",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-01-23",
+   1,
+   "Golbey 1",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-01-23",
+   3,
+   "Eschau 3",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-01-23",
+   4,
+   "Thann 2",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-01-24",
+   2,
+   "Thann 1",
+   "ext",
+   "9h30"
+  ],
+  [
+   "2027-02-01",
+   6,
+   "Soultz 2",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-02-04",
+   5,
+   "Huningue 2",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-02-04",
+   8,
+   "Huningue 4",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-02-05",
+   3,
+   "Illkirch-Graffenstaden 3",
+   "ext",
+   "20h15"
+  ],
+  [
+   "2027-02-05",
+   4,
+   "Obenheim 1",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-02-05",
+   7,
+   "Mulhouse TT 7",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-02-06",
+   1,
+   "Saint-Louis 1",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-02-06",
+   2,
+   "Rixheim 3",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-03-09",
+   6,
+   "Kembs 2",
+   "ext",
+   "20h15"
+  ],
+  [
+   "2027-03-09",
+   7,
+   "Kembs 4",
+   "ext",
+   "20h15"
+  ],
+  [
+   "2027-03-11",
+   5,
+   "Issenheim 1",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-03-11",
+   8,
+   "Mulhouse TT 8",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-03-13",
+   2,
+   "Andolsheim 1",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-03-13",
+   3,
+   "Rosheim 3",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-03-13",
+   4,
+   "Benfeld 2",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-03-14",
+   1,
+   "Villers-lès-Nancy 4",
+   "ext",
+   "14h"
+  ],
+  [
+   "2027-04-06",
+   8,
+   "Wittelsheim 5",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-04-08",
+   6,
+   "Saint-Louis 3",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-04-09",
+   3,
+   "Dorlisheim 2",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-04-09",
+   5,
+   "Bergheim 4",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-04-10",
+   1,
+   "Mulhouse TT 3",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-04-10",
+   2,
+   "Colmar MJC 4",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-04-11",
+   4,
+   "Colmar AJE 2",
+   "ext",
+   "9h30"
+  ],
+  [
+   "2027-05-20",
+   5,
+   "Kembs 1",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-05-20",
+   8,
+   "Thann 5",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-05-21",
+   6,
+   "Issenheim 4",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-05-22",
+   1,
+   "Huningue 1",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-05-22",
+   2,
+   "Mulhouse TT 5",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-05-22",
+   3,
+   "Strasbourg Eurométropole 6",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-05-22",
+   4,
+   "Saint-Louis 2",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-05-22",
+   7,
+   "Ensisheim 2",
+   "ext",
+   "15h30"
+  ],
+  [
+   "2027-05-27",
+   6,
+   "Illzach 9",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-05-27",
+   7,
+   "Illzach 10",
+   "dom",
+   "20h"
+  ],
+  [
+   "2027-05-28",
+   5,
+   "Illzach 6",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-05-28",
+   8,
+   "Mulhouse FC 4",
+   "ext",
+   "20h"
+  ],
+  [
+   "2027-05-29",
+   1,
+   "Vittel 2",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-05-29",
+   2,
+   "Wintzfelden 1",
+   "ext",
+   "16h"
+  ],
+  [
+   "2027-05-29",
+   3,
+   "Strasbourg RC 8",
+   "dom",
+   "16h"
+  ],
+  [
+   "2027-05-29",
+   4,
+   "Wittelsheim 1",
+   "dom",
+   "16h"
+  ]
+ ]
+}
