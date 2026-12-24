@@ -315,6 +315,26 @@ def construire_progressions(licences, maintenant, parties=None, club=None):
             "perf_phase": perf_club("perf_phase"), "perf_saison": perf_club("perf_saison")}
 
 
+def ajouter_phase2(matchs, p2):
+    """Calendrier de la phase 2 (donnees/phase2.json) : complète la liste tant que l'API ne donne pas ces matchs,
+    puis fixe l'adversaire, la date, le lieu et l'heure ; le score vient toujours de l'API. 7e valeur = division."""
+    if not p2:
+        return matchs
+    jour = datetime.date.fromisoformat
+    div = lambda e: p2["divisions"][str(e)]["div"]
+    anciens = [m for m in matchs if m[0] < "2027-01-01"]
+    api = [m for m in matchs if m[0] >= "2027-01-01"]
+    out = []
+    for c in p2["matchs"]:
+        proche = [m for m in api if m[1] == c[1] and abs((jour(m[0]) - jour(c[0])).days) <= 6]
+        m = min(proche, key=lambda x: abs((jour(x[0]) - jour(c[0])).days)) if proche else None
+        if m:
+            api.remove(m)
+        out.append(c[:5] + [m[5] if m and len(m) > 5 else "", div(c[1])])
+    reste = [m for m in api if "exempt" not in m[2].lower()]
+    return anciens + out + [(m + [""])[:6] + [div(m[1])] for m in reste]
+
+
 def construire(brut, club):
     divs = club.get("divisions", {})
     heures = club.get("heures_domicile", {})
@@ -356,6 +376,7 @@ def construire(brut, club):
             if score:
                 m.append(score)
             matchs.append(m)
+    matchs = ajouter_phase2(matchs, club.get("phase2"))
     matchs.sort(key=lambda m: (m[0], m[1]))
     now = datetime.datetime.now(PARIS)
     return {"maj": f"mis à jour le {now.day} {MOIS[now.month - 1]} à {now:%H}h{now:%M}", "genere": now.isoformat(timespec="seconds"),
@@ -454,6 +475,7 @@ def main():
     ap.add_argument("--rapport", default="rapports/api-fftt-comparaison.md")
     a = ap.parse_args()
     club = charger_club(a.club)
+    club["phase2"] = charger_club(os.path.join(os.path.dirname(a.club), "phase2.json"))
     brut, brut_jeunes = lire_api()
     nouveau = construire(brut, club)
     if brut_jeunes is not None:
