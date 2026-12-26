@@ -2,35 +2,35 @@
  "_info": "Informations propres au club, absentes de l'API FFTT : libellés des divisions, noms d'affichage des adversaires, heures et lieux des matchs à domicile, exceptions. Les scores et classements viennent de l'API.",
  "divisions": {
   "1": {
-   "div": "Élite",
+   "div": "GE Élite",
    "poule": "C"
   },
   "2": {
-   "div": "Régionale 2",
+   "div": "GE2",
    "poule": "I"
   },
   "3": {
-   "div": "Régionale 3",
+   "div": "GE3",
    "poule": "D"
   },
   "4": {
-   "div": "Départementale 1",
+   "div": "GE4",
    "poule": "J"
   },
   "5": {
-   "div": "Départementale 2",
+   "div": "GE5",
    "poule": "O"
   },
   "6": {
-   "div": "Départementale 3",
+   "div": "GE6",
    "poule": "U"
   },
   "7": {
-   "div": "Départementale 4",
+   "div": "GE7",
    "poule": "AL"
   },
   "8": {
-   "div": "Départementale 4",
+   "div": "GE7",
    "poule": "AN"
   }
  },

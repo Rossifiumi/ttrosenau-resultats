@@ -2,35 +2,35 @@
  "source": "Ligue Grand Est, poules phase 2, édition du 24/12/2026",
  "divisions": {
   "1": {
-   "div": "Régionale 1",
+   "div": "GE1",
    "poule": "6"
   },
   "2": {
-   "div": "Régionale 3",
+   "div": "GE3",
    "poule": "12"
   },
   "3": {
-   "div": "Départementale 1",
+   "div": "GE4",
    "poule": "16"
   },
   "4": {
-   "div": "Départementale 1",
+   "div": "GE4",
    "poule": "18"
   },
   "5": {
-   "div": "Départementale 1",
+   "div": "GE4",
    "poule": "17"
   },
   "6": {
-   "div": "Départementale 3",
+   "div": "GE6",
    "poule": "28"
   },
   "7": {
-   "div": "Départementale 4",
+   "div": "GE7",
    "poule": "47"
   },
   "8": {
-   "div": "Départementale 4",
+   "div": "GE7",
    "poule": "48"
   }
  },
