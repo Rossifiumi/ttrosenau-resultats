@@ -8,6 +8,8 @@ Format produit = celui du JSON `ttr-donnees` du site :
 Informations propres au club (pas dans l'API) : donnees/rencontres-club.json
   - noms d'affichage des équipes adverses, libellés des divisions, heures et lieux des matchs à domicile,
     exceptions (match inversé, salle des sports, horaire particulier).
+donnees/phase2.json : poules, divisions et calendrier de la phase 2 (Ligue Grand Est).
+donnees/poules.json : numéros techniques des poules, pour relire la phase 1 même si l'API ne la cite plus.
 
 Usage :
   resultats.py --sortie fichier.json          → écrit les données (à ne pas conserver plus de 24 h)
@@ -16,13 +18,15 @@ Usage :
 """
 import argparse
 import datetime
+import difflib
 import json
 import os
 import re
 import sys
+import unicodedata
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from smartping import CLUB, PARIS, Smartping, equipes_championnat, numero_rosenau, propre  # noqa: E402
+from smartping import CLUB, PARIS, Smartping, numero_rosenau, poules_par_phase, propre  # noqa: E402
 
 MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"]
 SIGLES = {"TT", "TTC", "TTSJB", "PPA", "CSS", "MJC", "MDP", "SSSA", "CA", "FCJ", "SU", "CTT", "ASTT", "USTT", "PPC", "ASCS",
@@ -63,15 +67,28 @@ def enfants(x):
     return {c.tag: propre(c.text) for c in x}
 
 
-def lire_api():
+def entier(t, defaut=0):
+    """« 7 » → 7 ; vide, « - » ou texte → la valeur par défaut (une case vide ne doit jamais bloquer la publication)."""
+    m = re.match(r"\s*(-?\d+)", str(t if t is not None else ""))
+    return int(m.group(1)) if m else defaut
+
+
+def lire_api(poules_connues=None):
+    """{phase: {équipe: {division, classement, tours}}} pour les deux phases, et les équipes jeunes."""
     api = Smartping()
     if not api.initialiser():
         raise SystemExit("Connexion refusée par l'API.")
+    poules = poules_par_phase(api)
+    c = poules_connues or {}
+    if datetime.datetime.now(PARIS).date().isoformat() <= c.get("jusqu_au", ""):
+        for num, (d1, poule) in c.get("1", {}).items():
+            poules.setdefault(1, {}).setdefault(int(num), (d1, poule, ""))
     brut = {}
-    for num, (d1, poule, libdiv) in sorted(equipes_championnat(api).items()):
-        clt = [enfants(c) for c in api.appel("xml_result_equ.php", action="classement", auto="1", D1=d1, cx_poule=poule).findall("classement")]
-        tours = [enfants(t) for t in api.appel("xml_result_equ.php", auto="1", D1=d1, cx_poule=poule).findall("tour")]
-        brut[num] = {"division": libdiv, "classement": clt, "tours": tours}
+    for phase in sorted(poules):
+        for num, (d1, poule, libdiv) in sorted(poules[phase].items()):
+            clt = [enfants(c) for c in api.appel("xml_result_equ.php", action="classement", auto="1", D1=d1, cx_poule=poule).findall("classement")]
+            tours = [enfants(t) for t in api.appel("xml_result_equ.php", auto="1", D1=d1, cx_poule=poule).findall("tour")]
+            brut.setdefault(phase, {})[num] = {"division": libdiv, "classement": clt, "tours": tours}
     try:
         lire_api.licences = lire_licences(api)
         lire_api.parties = lire_parties(api, lire_api.licences, charger_club(os.environ.get("CLUB_JSON", "donnees/rencontres-club.json")))
@@ -135,8 +152,8 @@ def construire_jeunes(brut_jeunes, club):
         m = re.search(r"POULE\s+(\d+)", div)
         poule = f"Poule {m.group(1)}" if m else ""
         lignes = []
-        for i, c in enumerate(sorted(b["classement"], key=lambda c: int(c.get("clt") or 99)), 1):
-            lignes.append([int(c.get("clt") or i), nom_jeune(c.get("equipe"), club), int(c.get("joue") or 0), int(c.get("pts") or 0)])
+        for i, c in enumerate(sorted(b["classement"], key=lambda c: entier(c.get("clt"), 99)), 1):
+            lignes.append([entier(c.get("clt"), i), nom_jeune(c.get("equipe"), club), entier(c.get("joue")), entier(c.get("pts"))])
         rencontres, dates = [], set()
         for t in b["tours"]:
             a, z = t.get("equa", ""), t.get("equb", "")
@@ -281,8 +298,13 @@ def construire_progressions(licences, maintenant, parties=None, club=None):
     parties = parties or {}
     aujourd = maintenant.date()
     debut_saison = datetime.date(aujourd.year if aujourd.month >= 7 else aujourd.year - 1, 7, 1)
-    phase = 2 if maintenant.month <= 7 else 1
-    debut_phase = debut_saison if phase == 1 else datetime.date(aujourd.year, 1, 1)
+    # La phase 2 commence avec ses matchs, pas le 1er janvier : jusque-là, on garde les bilans de la phase 1
+    # (sinon tous les joueurs afficheraient « 0 victoire, 0 défaite » pendant deux semaines).
+    debut_p2 = datetime.date(aujourd.year, 1, 1)
+    premier = min([m[0] for m in ((club or {}).get("phase2") or {}).get("matchs", [])] or [f"{aujourd.year}-01-14"])
+    ont_joue = sum(1 for pa in parties.values() if pa and sum(bilan(pa, debut_p2, aujourd)[:2]))
+    phase = 2 if maintenant.month <= 7 and aujourd.isoformat() >= premier and ont_joue >= 8 else 1
+    debut_phase = debut_saison if phase == 1 else debut_p2
     joueurs = []
     for x in licences:
         if not est_adulte(x, club):
@@ -304,7 +326,7 @@ def construire_progressions(licences, maintenant, parties=None, club=None):
 
     def top(cle):
         l = sorted((j for j in joueurs if j[cle] > 0), key=lambda j: (-j[cle], -j["pts"], j["nom"]))[:10]
-        return [[j["nom"], j["pts"], j[cle]] + (j["b_" + cle] or []) for j in l]
+        return [[j["nom"], j["pts"], j[cle]] + (j["b_" + cle] if sum((j["b_" + cle] or [0, 0])[:2]) else []) for j in l]
     def perf_club(cle):
         l = [j for j in joueurs if j[cle]]
         if not l:
@@ -315,72 +337,152 @@ def construire_progressions(licences, maintenant, parties=None, club=None):
             "perf_phase": perf_club("perf_phase"), "perf_saison": perf_club("perf_saison")}
 
 
-def ajouter_phase2(matchs, p2):
-    """Calendrier de la phase 2 (donnees/phase2.json) : complète la liste tant que l'API ne donne pas ces matchs,
-    puis fixe l'adversaire, la date, le lieu et l'heure ; le score vient toujours de l'API. 7e valeur = division."""
-    if not p2:
-        return matchs
-    jour = datetime.date.fromisoformat
-    div = lambda e: p2["divisions"][str(e)]["div"]
-    anciens = [m for m in matchs if m[0] < "2027-01-01"]
-    api = [m for m in matchs if m[0] >= "2027-01-01"]
+EN_LIGNE = "https://rossifiumi.github.io/ttrosenau-resultats/donnees.json"
+
+
+def fichier_en_ligne():
+    """Le fichier déjà publié (moins de 24 h), ou {} s'il n'est pas lisible."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(EN_LIGNE, timeout=20) as r:
+            return json.loads(r.read().decode("utf-8"))
+    except Exception:  # noqa: BLE001 — sans lui, on nomme simplement le mois en cours
+        return {}
+
+
+def mois_des_points(progressions, precedent, maintenant):
+    """Mois des points affichés. La fédération publie les points d'un mois vers le 8 ou le 10 :
+    tant que les gains n'ont pas changé, ce sont toujours ceux du mois déjà nommé en ligne."""
+    av = (precedent or {}).get("progressions") or {}
+    a, b = ({j[0]: j[2] for j in p.get("mois") or []} for p in (av, progressions))
+    if a and av.get("mois_points") and sum(1 for n in a if b.get(n) != a[n]) <= 0.3 * len(a):
+        return av["mois_points"]
+    return MOIS[maintenant.month - 1]
+
+
+def _cle(t):
+    """« Villers-lès-Nancy 4 » et « VILLERS LES NANCY TT 4 » → même clé, sans accents, sigles ni ponctuation."""
+    t = unicodedata.normalize("NFD", propre(t)).encode("ascii", "ignore").decode().upper().replace("SAINT", "ST")
+    return " ".join(w for w in re.split(r"[^A-Z0-9]+", t) if w and w not in SIGLES)
+
+
+def noms_phase2(b, attendus):
+    """{nom donné par l'API: nom du calendrier de la Ligue} pour une poule : même numéro d'équipe, puis nom le plus proche."""
+    api = sorted({c.get("equipe", "") for c in b["classement"]} | {t.get(k, "") for t in b["tours"] for k in ("equa", "equb")})
+    api = [n for n in api if n and "exempt" not in n.lower() and not numero_rosenau(n)]
+    libres = [n for n in attendus if n != "Exempt" and not n.startswith("Rosenau ")]
+    num = lambda n: (re.findall(r"\d+", n) or ["1"])[-1]
+    notes = []
+    for x in api:
+        for y in libres:
+            ka, kb = _cle(x), _cle(y)
+            communs = set(ka.split()) & set(kb.split()) - {num(x)}
+            r = difflib.SequenceMatcher(None, ka, kb).ratio() + 0.15 * len(communs)
+            if num(x) == num(y) and r >= 0.55:
+                notes.append((r, x, y))
+    res = {}
+    for _r, x, y in sorted(notes, reverse=True):
+        if x not in res and y not in res.values():
+            res[x] = y
+    return res
+
+
+def lire_matchs(num, phase, b, club, div, noms):
+    """Les matchs de Rosenau dans une poule : [date, équipe, adversaire, lieu, heure, score, division] et la date de l'API."""
     out = []
-    for c in p2["matchs"]:
-        proche = [m for m in api if m[1] == c[1] and abs((jour(m[0]) - jour(c[0])).days) <= 6]
-        m = min(proche, key=lambda x: abs((jour(x[0]) - jour(c[0])).days)) if proche else None
+    for t in b["tours"]:
+        na, nb = numero_rosenau(t.get("equa")), numero_rosenau(t.get("equb"))
+        if num not in (na, nb):
+            continue
+        domicile = na == num
+        adv = (t.get("equb") if domicile else t.get("equa")) or ""
+        if not adv or "exempt" in adv.lower():
+            continue                      # journée sans match
+        date = date_iso(t.get("datereelle")) or date_iso(t.get("dateprevue"))
+        sa, sb = t.get("scorea", ""), t.get("scoreb", "")
+        score = ""
+        if sa not in ("", "-") and sb not in ("", "-"):
+            score = f"{sa}-{sb}" if domicile else f"{sb}-{sa}"
+        nom_adv = noms.get(adv) or nom_affiche(adv, club)
+        # Calendrier du club (vraie date, lieu, heure) : prioritaire sur la date officielle de la journée
+        cal = club.get("calendrier", {}).get(f"{num}|{nom_adv}|{phase}") if phase == 1 else None
+        e = club.get("exceptions", {}).get(f"{date}|{num}", {})
+        if cal:
+            date, lieu, heure = cal
+        else:
+            domicile = e.get("domicile", domicile)
+            lieu = e.get("lieu", "dom" if domicile else "ext")
+            hr = re.sub(r"^0", "", t.get("heurereelle", "").replace(":", "h")).replace("h00", "h")
+            heure = e.get("heure", hr or (club.get("heures_domicile", {}).get(str(num), "") if domicile else ""))
+        out.append([date, num, nom_adv, lieu, heure, score, div])
+    return out
+
+
+def ajouter_phase2(api, p2, aujourd):
+    """Calendrier de la phase 2 (donnees/phase2.json) : il fixe l'adversaire, la date, le lieu et l'heure ;
+    le score vient toujours de l'API. Chaque match de l'API est rattaché par le nom de l'adversaire, sinon par la date."""
+    if not p2:
+        return api
+    jour = datetime.date.fromisoformat
+    cal = [list(c[:5]) + ["", p2["divisions"][str(c[1])]["div"]] for c in p2["matchs"]]
+    reste, lies = list(api), {}
+    for i, c in enumerate(cal):
+        m = next((m for m in reste if m[1] == c[1] and _cle(m[2]) == _cle(c[2])), None)
         if m:
-            api.remove(m)
-        out.append(c[:5] + [m[5] if m and len(m) > 5 else "", div(c[1])])
-    reste = [m for m in api if "exempt" not in m[2].lower()]
-    return anciens + out + [(m + [""])[:6] + [div(m[1])] for m in reste]
+            reste.remove(m)
+            lies[i] = m
+    paires = sorted((abs((jour(m[0]) - jour(c[0])).days), i, j) for i, c in enumerate(cal) if i not in lies
+                    for j, m in enumerate(reste) if m[0] and m[1] == c[1])
+    pris = set()
+    for _ecart, i, j in paires:
+        if i not in lies and j not in pris:
+            lies[i] = reste[j]
+            pris.add(j)
+    for i, m in lies.items():
+        cal[i][5] = m[5]
+        # joué plus tôt que prévu : la date de l'API remplace celle du calendrier
+        if m[5] and cal[i][0] > aujourd.isoformat() >= m[0]:
+            cal[i][0] = m[0]
+    return cal + [m for j, m in enumerate(reste) if j not in pris]
 
 
-def construire(brut, club):
-    divs = club.get("divisions", {})
-    heures = club.get("heures_domicile", {})
-    exc = club.get("exceptions", {})
-    classements, matchs = {}, []
-    for num, b in sorted(brut.items()):
-        lignes = []
-        for i, c in enumerate(sorted(b["classement"], key=lambda c: int(c.get("clt") or 99)), 1):
-            lignes.append([int(c.get("clt") or i), nom_affiche(c.get("equipe"), club), int(c.get("joue") or 0), int(c.get("pts") or 0)])
-        d = divs.get(str(num), {})
-        classements[str(num)] = {"div": d.get("div", b["division"]), "poule": d.get("poule", ""), "lignes": lignes}
-        for t in b["tours"]:
-            na, nb = numero_rosenau(t.get("equa")), numero_rosenau(t.get("equb"))
-            if num not in (na, nb):
-                continue
-            date = date_iso(t.get("datereelle")) or date_iso(t.get("dateprevue"))
-            domicile = na == num
-            adv = t.get("equb") if domicile else t.get("equa")
-            sa, sb = t.get("scorea", ""), t.get("scoreb", "")
-            score = ""
-            if sa not in ("", "-") and sb not in ("", "-"):
-                score = f"{sa}-{sb}" if domicile else f"{sb}-{sa}"
-            nom_adv = nom_affiche(adv, club)
-            prevue = date_iso(t.get("dateprevue"))
-            phase = 1 if prevue[5:7] >= "08" else 2
-            # Calendrier du club (vraie date, lieu, heure) : prioritaire sur la date officielle de la journée
-            cal = club.get("calendrier", {}).get(f"{num}|{nom_adv}|{phase}")
-            e = exc.get(f"{date}|{num}", {})
-            if cal:
-                date, lieu, heure = cal
-            else:
-                if "domicile" in e:
-                    domicile = e["domicile"]
-                lieu = e.get("lieu", "dom" if domicile else "ext")
-                hr = t.get("heurereelle", "")
-                hr = re.sub(r"^0", "", hr.replace(":", "h")).replace("h00", "h") if hr else ""
-                heure = e.get("heure", hr or (heures.get(str(num), "") if domicile else ""))
-            m = [date, num, nom_adv, lieu, heure]
-            if score:
-                m.append(score)
-            matchs.append(m)
-    matchs = ajouter_phase2(matchs, club.get("phase2"))
-    matchs.sort(key=lambda m: (m[0], m[1]))
+def phase_des_classements(brut, p2, aujourd):
+    """Phase 2 dès que ses poules ont commencé à jouer ; avant, le classement final de la phase 1 reste affiché
+    (des poules à 0 point partout n'apprendraient rien)."""
+    b1, b2 = brut.get(1) or {}, brut.get(2) or {}
+    if not b1 or not b2:
+        return 2 if b2 else 1
+    commencees = sum(1 for b in b2.values() if any(entier(c.get("joue")) for c in b["classement"]))
+    debut = datetime.date.fromisoformat(min(m[0] for m in p2["matchs"])) if p2 else aujourd
+    tardif = aujourd >= debut + datetime.timedelta(days=6) and commencees >= 6
+    return 2 if len(b2) >= len(b1) and (commencees == len(b2) or tardif) else 1
+
+
+def construire(brut, club, aujourd=None):
     now = datetime.datetime.now(PARIS)
+    aujourd = aujourd or now.date()
+    p2 = club.get("phase2") or {}
+    divs = {1: club.get("divisions", {}), 2: p2.get("divisions", {})}
+    affiche = phase_des_classements(brut, p2, aujourd)
+    classements, matchs, api2 = {}, [], []
+    for phase in sorted(brut):
+        for num, b in sorted(brut[phase].items()):
+            d = divs.get(phase, {}).get(str(num), {})
+            div = d.get("div") or b["division"]
+            noms = noms_phase2(b, p2.get("poules", {}).get(str(num), [])) if phase == 2 else {}
+            (api2 if phase == 2 else matchs).extend(lire_matchs(num, phase, b, club, div, noms))
+            if phase != affiche:
+                continue
+            lignes = []
+            for i, c in enumerate(sorted(b["classement"], key=lambda c: entier(c.get("clt"), 99)), 1):
+                nom = c.get("equipe", "")
+                if "exempt" not in nom.lower():
+                    lignes.append([entier(c.get("clt"), i), noms.get(nom) or nom_affiche(nom, club), entier(c.get("joue")), entier(c.get("pts"))])
+            classements[str(num)] = {"div": div, "poule": d.get("poule", ""), "lignes": lignes}
+    matchs += ajouter_phase2(api2, p2, aujourd)
+    matchs.sort(key=lambda m: (m[0], m[1]))
     return {"maj": f"mis à jour le {now.day} {MOIS[now.month - 1]} à {now:%H}h{now:%M}", "genere": now.isoformat(timespec="seconds"),
-            "source": "API Smartping FFTT", "classements": classements, "matchs": matchs}
+            "source": "API Smartping FFTT", "phase": affiche, "classements": classements, "matchs": matchs}
 
 
 def comparer(nouveau, site, brut, club, rapport):
@@ -476,16 +578,18 @@ def main():
     a = ap.parse_args()
     club = charger_club(a.club)
     club["phase2"] = charger_club(os.path.join(os.path.dirname(a.club), "phase2.json"))
-    brut, brut_jeunes = lire_api()
+    brut, brut_jeunes = lire_api(charger_club(os.path.join(os.path.dirname(a.club), "poules.json")))
     nouveau = construire(brut, club)
     if brut_jeunes is not None:
         nouveau["jeunes"] = construire_jeunes(brut_jeunes, club)
     if getattr(lire_api, "licences", None):
-        nouveau["progressions"] = construire_progressions(lire_api.licences, datetime.datetime.now(PARIS), getattr(lire_api, "parties", None), club)
+        now = datetime.datetime.now(PARIS)
+        nouveau["progressions"] = construire_progressions(lire_api.licences, now, getattr(lire_api, "parties", None), club)
+        nouveau["progressions"]["mois_points"] = mois_des_points(nouveau["progressions"], fichier_en_ligne(), now)
     if a.sortie:
         json.dump(nouveau, open(a.sortie, "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
     if a.comparer:
-        comparer(nouveau, json.load(open(a.comparer, encoding="utf-8")), brut, club, a.rapport)
+        comparer(nouveau, json.load(open(a.comparer, encoding="utf-8")), brut.get(nouveau["phase"], {}), club, a.rapport)
 
 
 if __name__ == "__main__":

@@ -2,7 +2,10 @@ name: Publier les résultats (API FFTT)
 
 on:
   schedule:
-    - cron: "17 */2 * * *"     # toutes les 2 heures (données jamais plus vieilles que 24 h)
+    # GitHub saute beaucoup de rendez-vous (3 ou 4 publications par jour au lieu de 12 depuis le 21/12/2026) :
+    # on lui en propose un toutes les 30 minutes, et le travail « recent » s'arrête si les données sont encore fraîches.
+    - cron: "13 * * * *"
+    - cron: "43 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -18,7 +21,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  recent:
+    # Une mise à jour par heure au plus (toutes les 8 heures au plus entre 1h et 6h du matin) : inutile de charger l'API de la FFTT.
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      faire: ${{ steps.age.outputs.faire }}
+    steps:
+      - id: age
+        run: |
+          faire=1
+          if [ "${{ github.event_name }}" = "schedule" ] && curl -fsS -m 30 "https://rossifiumi.github.io/ttrosenau-resultats/donnees.json" -o /tmp/enligne.json; then
+            faire=$(python3 - /tmp/enligne.json <<'PY'
+          import datetime, json, sys
+          from zoneinfo import ZoneInfo
+          try:
+              g = datetime.datetime.fromisoformat(json.load(open(sys.argv[1]))["genere"])
+              now = datetime.datetime.now(ZoneInfo("Europe/Paris"))
+              age = (now - g).total_seconds() / 3600
+              print(0 if age < (8 if 1 <= now.hour < 6 else 0.9) else 1)
+          except Exception:
+              print(1)
+          PY
+          )
+          fi
+          echo "faire=$faire" >> "$GITHUB_OUTPUT"
+
   publier:
+    needs: recent
+    if: needs.recent.outputs.faire == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
@@ -63,7 +94,9 @@ jobs:
           import json
           d = json.load(open("_site/donnees.json"))
           p = d.get("progressions") or {}
-          print(f"::notice::Contrôle : maj={d.get('maj')} ; matchs={len(d.get('matchs', []))} ; classements={len(d.get('classements', {}))} ; "
+          m2 = [m for m in d.get("matchs", []) if m[0] >= "2027-01-01"]
+          print(f"::notice::Contrôle : maj={d.get('maj')} ; matchs={len(d.get('matchs', []))} ; classements={len(d.get('classements', {}))} (phase {d.get('phase', '?')}) ; "
+                f"scores phase 1={sum(1 for m in d.get('matchs', []) if m[0] < '2027' and len(m) > 5 and m[5])} ; scores phase 2={sum(1 for m in m2 if m[5])}/{len(m2)} ; "
                 f"jeunes={len(d.get('jeunes') or [])} ({', '.join(j.get('cat', '?') for j in d.get('jeunes') or [])}) ; "
                 f"progressions mois={len(p.get('mois', []))} saison={len(p.get('saison', []))} ; plus belle perf={'oui' if p.get('perf_phase') else 'non'} ; "
                 f"indisponible={bool(d.get('indisponible'))}")

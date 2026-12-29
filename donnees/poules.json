@@ -1,0 +1,39 @@
+{
+ "_info": "Numéros techniques des poules (D1, cx_poule) dans l'API FFTT, notés le 29/12/2026. Ils permettent de relire en direct les matchs de la phase 1 même si l'API ne la cite plus. Aucun score ni classement ici.",
+ "saison": "2026-2027",
+ "jusqu_au": "2027-07-31",
+ "1": {
+  "1": [
+   "234142",
+   "1502291"
+  ],
+  "2": [
+   "234461",
+   "1502306"
+  ],
+  "3": [
+   "234020",
+   "1502315"
+  ],
+  "4": [
+   "234527",
+   "1502327"
+  ],
+  "5": [
+   "234600",
+   "1502345"
+  ],
+  "6": [
+   "234149",
+   "1502367"
+  ],
+  "7": [
+   "234612",
+   "1509492"
+  ],
+  "8": [
+   "234612",
+   "1509494"
+  ]
+ }
+}

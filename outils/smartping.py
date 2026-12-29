@@ -80,3 +80,21 @@ def equipes_championnat(api):
         lien = urllib.parse.parse_qs(e.findtext("liendivision") or "")
         res.setdefault(num, ((lien.get("D1") or [""])[0], (lien.get("cx_poule") or [""])[0], propre(e.findtext("libdivision"))))
     return res
+
+
+def poules_par_phase(api):
+    """Championnat de France par équipes masculin : {phase: {num: (D1, cx_poule, libdivision)}}.
+    L'API donne les deux phases dans la même liste, la phase 1 d'abord (vu le 29/12/2026). Une équipe déjà engagée
+    dont la poule n'existe pas encore n'a pas de lien : elle est laissée de côté."""
+    res = {}
+    for e in api.appel("xml_equipe.php", numclu=CLUB, type="M").findall("equipe"):
+        nom = propre(e.findtext("libequipe"))
+        num = numero_rosenau(nom)
+        if not num or "championnat de france par equipes" not in (e.findtext("libepr") or "").lower().replace("é", "e"):
+            continue
+        m = re.search(r"phase\s*(\d)", nom, re.I)
+        lien = urllib.parse.parse_qs(e.findtext("liendivision") or "")
+        d1, poule = (lien.get("D1") or [""])[0], (lien.get("cx_poule") or [""])[0]
+        if d1 and poule:
+            res.setdefault(int(m.group(1)) if m else 1, {}).setdefault(num, (d1, poule, propre(e.findtext("libdivision"))))
+    return res
