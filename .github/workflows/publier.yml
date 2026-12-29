@@ -47,6 +47,21 @@ jobs:
           fi
           echo "faire=$faire" >> "$GITHUB_OUTPUT"
 
+  soirs:
+    # Match dans les 5 heures : lance la surveillance rapprochée des scores (soirs-de-match.yml)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    continue-on-error: true
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 outils/soirs_de_match.py --demarrer
+
   publier:
     needs: recent
     if: needs.recent.outputs.faire == '1'

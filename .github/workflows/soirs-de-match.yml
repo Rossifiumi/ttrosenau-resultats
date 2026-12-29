@@ -1,0 +1,31 @@
+name: Soirs de match (scores dans la demi-heure)
+
+on:
+  workflow_dispatch:      # lancé tout seul par « Publier les résultats » quand un créneau de match est proche
+    inputs:
+      essai:
+        description: "oui = une seule lecture et une publication, tout de suite"
+        default: ""
+
+permissions:
+  contents: read
+  actions: write          # lancer « Publier les résultats » et se relancer
+
+concurrency:
+  group: soirs-de-match
+  cancel-in-progress: false
+
+jobs:
+  surveiller:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - name: Regarder les poules toutes les 20 minutes pendant le créneau
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FFTT_ID: ${{ secrets.FFTT_ID }}
+          FFTT_MDP: ${{ secrets.FFTT_MDP }}
+          ESSAI: ${{ inputs.essai }}
+        run: |
+          if [ "$ESSAI" = "oui" ]; then python3 outils/soirs_de_match.py --essai; else python3 outils/soirs_de_match.py --boucle; fi
